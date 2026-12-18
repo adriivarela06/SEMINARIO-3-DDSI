@@ -1,12 +1,12 @@
 db = db.getSiblingDB("sgd_ddsi");
 db.dropDatabase();
 
-// DDL
+// DDL: creación de colecciones
 db.createCollection("usuarios");
 db.createCollection("documentos");
 db.createCollection("auditoria_accesos");
 
-// DML: Inserción
+// DML: inserción de documentos
 db.usuarios.insertMany([
   { _id: "usr_01", nombre: "Ana López", email: "ana.lopez@sgd-ejemplo.es", departamento: "Dirección", roles: ["admin", "editor"], cuota_mb: 5000, activo: true, contacto: { despacho: "101", extension: 4101 } },
   { _id: "usr_02", nombre: "Carlos Ruiz", email: "carlos.ruiz@sgd-ejemplo.es", departamento: "Ingeniería", roles: ["editor"], cuota_mb: 2000, activo: true, contacto: { despacho: "204", extension: 4204 } },
@@ -85,35 +85,32 @@ db.auditoria_accesos.insertMany([
   { evento: "cambio_permiso", documento_id: "DOC-002", usuario_id: "usr_01", fecha: ISODate("2026-11-16"), detalles: { usuario_afectado: "usr_04", permiso_nuevo: "lectura" } }
 ]);
 
-// DML: Modificaciones y borrado
-print("\n--- updateOne ---");
-printjson(db.documentos.updateOne(
+// DML: modificaciones y borrado
+db.documentos.updateOne(
   { _id: "DOC-001" },
   {
     $push: { versiones: { num: 3, autor_id: "usr_01", fecha: ISODate("2026-12-18"), nota: "Anexo AES-256", tamano_kb: 350, aprobada: true } },
     $inc: { tamano_total_kb: 350 },
     $set: { ultima_revision: ISODate("2026-12-18") }
   }
-));
+);
 
-print("\n--- updateMany ---");
-printjson(db.documentos.updateMany({ estado: "en_revision" }, { $set: { estado: "publicado" } }));
+db.documentos.updateMany(
+  { estado: "en_revision" },
+  { $set: { estado: "publicado" } }
+);
 
-print("\n--- deleteOne ---");
-printjson(db.documentos.deleteOne({ _id: "DOC-004" }));
+db.documentos.deleteOne({ _id: "DOC-004" });
 
 // Consultas
-print("\n--- Consulta 1: usuarios activos ---");
-printjson(db.usuarios.find({ activo: true }).toArray());
+db.usuarios.find({ activo: true });
 
-print("\n--- Consulta 2: $in + $gt + proyección ---");
-printjson(db.documentos.find(
+db.documentos.find(
   { categoria: { $in: ["normativa", "tecnico", "legal"] }, tamano_total_kb: { $gt: 1500 } },
   { titulo: 1, categoria: 1, tamano_total_kb: 1, estado: 1 }
-).toArray());
+);
 
-print("\n--- Consulta 3: $elemMatch + array embebido ---");
-printjson(db.documentos.find(
+db.documentos.find(
   { permisos: { $elemMatch: { usuario_id: "usr_03", nivel: "lectura" } }, "versiones.aprobada": false },
   { titulo: 1, "versiones.num": 1, "versiones.aprobada": 1, permisos: 1 }
-).toArray());
+);
